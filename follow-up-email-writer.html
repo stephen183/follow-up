@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Follow-Up Email Writer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f9f8f5; color: #1a1a18; min-height: 100vh; padding: 2rem 1rem; }
+  .container { max-width: 640px; margin: 0 auto; }
+
+  .header { margin-bottom: 2rem; }
+  .header h1 { font-size: 26px; font-weight: 600; margin-bottom: 6px; }
+  .header p { font-size: 15px; color: #666; line-height: 1.5; }
+
+  .section-label { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; background: #1a1a18; color: #fff; border-radius: 20px; padding: 3px 12px; margin-bottom: 0.75rem; }
+  .section-label.green { background: #27ae60; }
+  .section-label.blue { background: #2980b9; }
+
+  .card { background: #fff; border: 1px solid #e8e6e0; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+
+  .field-group { margin-bottom: 1.25rem; }
+  .field-group:last-child { margin-bottom: 0; }
+  .field-group label { display: block; font-size: 12px; font-weight: 700; color: #555; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .field-group input, .field-group textarea, .field-group select { width: 100%; padding: 10px 12px; font-size: 14px; font-family: inherit; border: 1px solid #ddd; border-radius: 8px; background: #fafafa; color: #1a1a18; outline: none; transition: border-color 0.15s; }
+  .field-group input:focus, .field-group textarea:focus, .field-group select:focus { border-color: #888; background: #fff; }
+  .field-group textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .primary-btn { width: 100%; padding: 12px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; background: #1a1a18; color: #fff; border: none; border-radius: 8px; margin-top: 0.25rem; transition: opacity 0.15s; }
+  .primary-btn:hover { opacity: 0.85; }
+  .primary-btn.green { background: #27ae60; }
+  .primary-btn.green:hover { opacity: 0.85; }
+  .primary-btn.copied { background: #27ae60; }
+
+  .error-msg { font-size: 13px; color: #c0392b; margin-top: 8px; display: none; }
+
+  .output-wrap { display: none; margin-top: 0.25rem; }
+  .output-tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #27ae60; background: #eafaf1; border-radius: 20px; padding: 3px 10px; display: inline-block; margin-bottom: 1rem; }
+
+  .prompt-box { background: #fff; border: 1px solid #e8e6e0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .prompt-box h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #888; margin-bottom: 10px; }
+  .prompt-text { font-size: 13px; line-height: 1.7; color: #1a1a18; white-space: pre-wrap; background: #f9f8f5; border: 1px solid #e8e6e0; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; max-height: 280px; overflow-y: auto; }
+
+  .steps-card { background: #fff; border: 1px solid #e8e6e0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .steps-card h3 { font-size: 13px; font-weight: 600; color: #1a1a18; margin-bottom: 8px; }
+  .steps-card ol { padding-left: 1.2rem; }
+  .steps-card li { font-size: 14px; line-height: 1.7; color: #444; margin-bottom: 4px; }
+  .steps-card a { color: #1a1a18; font-weight: 600; }
+
+  .divider { border: none; border-top: 1px solid #e8e6e0; margin: 2rem 0; }
+
+  .automation-wrap { display: none; }
+
+  .timing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+  .timing-option { border: 1.5px solid #e8e6e0; border-radius: 8px; padding: 10px 6px; text-align: center; cursor: pointer; transition: all 0.15s; background: #fff; }
+  .timing-option:hover { border-color: #888; }
+  .timing-option.selected { border-color: #1a1a18; background: #1a1a18; color: #fff; }
+  .timing-option .time-label { font-size: 13px; font-weight: 600; display: block; }
+  .timing-option .time-sub { font-size: 11px; color: #888; display: block; margin-top: 2px; }
+  .timing-option.selected .time-sub { color: #ccc; }
+
+  .scheduled-confirm { display: none; background: #eafaf1; border: 1px solid #a9dfbf; border-radius: 12px; padding: 1.25rem; margin-top: 1rem; }
+  .scheduled-confirm .confirm-icon { font-size: 24px; margin-bottom: 8px; }
+  .scheduled-confirm h3 { font-size: 15px; font-weight: 600; color: #1a1a18; margin-bottom: 4px; }
+  .scheduled-confirm p { font-size: 13px; color: #555; line-height: 1.6; }
+  .scheduled-confirm .confirm-detail { margin-top: 10px; background: #fff; border-radius: 8px; padding: 10px 12px; }
+  .scheduled-confirm .confirm-detail p { font-size: 13px; color: #333; margin-bottom: 4px; }
+  .scheduled-confirm .confirm-detail p:last-child { margin-bottom: 0; }
+  .confirm-detail strong { color: #1a1a18; }
+
+  .automation-note { font-size: 12px; color: #999; margin-top: 10px; line-height: 1.5; font-style: italic; }
+
+  .built-by { margin-top: 2.5rem; text-align: center; font-size: 12px; color: #aaa; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>AI follow-up email writer</h1>
+    <p>Turn any sales call or discovery conversation into a personalized follow-up email — and schedule it to send automatically.</p>
+  </div>
+
+  <span class="section-label">Step 1 — About the call</span>
+  <div class="card">
+    <div class="row">
+      <div class="field-group">
+        <label>Prospect's name</label>
+        <input type="text" id="prospect-name" placeholder="e.g. Sarah" />
+      </div>
+      <div class="field-group">
+        <label>Your name</label>
+        <input type="text" id="your-name" placeholder="e.g. Taylor" />
+      </div>
+    </div>
+    <div class="field-group">
+      <label>Your offer or service</label>
+      <input type="text" id="offer" placeholder="e.g. 6-week 1:1 business coaching program" />
+    </div>
+    <div class="field-group">
+      <label>What did you talk about on the call?</label>
+      <textarea id="call-summary" placeholder="e.g. Sarah is a health coach making $4k/month. She wants to get to $10k but is stuck on pricing and attracting clients consistently. She's interested in the program but wants to think it over."></textarea>
+    </div>
+    <div class="field-group">
+      <label>What was her main pain point or goal?</label>
+      <input type="text" id="pain-point" placeholder="e.g. Struggling to price her services confidently" />
+    </div>
+    <div class="field-group">
+      <label>Tone of email</label>
+      <select id="tone">
+        <option value="warm and personal">Warm and personal</option>
+        <option value="professional and confident">Professional and confident</option>
+        <option value="casual and friendly">Casual and friendly</option>
+        <option value="direct and results-focused">Direct and results-focused</option>
+      </select>
+    </div>
+    <button class="primary-btn" onclick="generateEmailPrompt()">Generate my follow-up prompt</button>
+    <p class="error-msg" id="error-msg"></p>
+  </div>
+
+  <div class="output-wrap" id="output-wrap">
+    <span class="output-tag">Your prompt is ready</span>
+    <div class="prompt-box">
+      <h3>Copy this and paste it into Claude.ai</h3>
+      <div class="prompt-text" id="prompt-text"></div>
+      <button class="primary-btn" id="copy-btn" onclick="copyPrompt()">Copy prompt</button>
+    </div>
+    <div class="steps-card">
+      <h3>How to use this</h3>
+      <ol>
+        <li>Click "Copy prompt" above</li>
+        <li>Open <a href="https://claude.ai" target="_blank">claude.ai</a> in a new tab</li>
+        <li>Paste the prompt and hit send</li>
+        <li>Claude will write your personalized follow-up email</li>
+        <li>Copy the email, then scroll down to schedule it below</li>
+      </ol>
+    </div>
+
+    <hr class="divider">
+
+    <div class="automation-wrap" id="automation-wrap">
+      <span class="section-label blue">Step 2 — Schedule the send</span>
+      <div class="card" style="margin-top: 0.75rem;">
+        <div class="field-group">
+          <label>Send to (email address)</label>
+          <input type="email" id="send-to-email" placeholder="e.g. sarah@example.com" />
+        </div>
+        <div class="field-group">
+          <label>When to send</label>
+          <div class="timing-grid" id="timing-grid">
+            <div class="timing-option selected" onclick="selectTiming(this, 'immediately')">
+              <span class="time-label">Now</span>
+              <span class="time-sub">Right away</span>
+            </div>
+            <div class="timing-option" onclick="selectTiming(this, 'in 1 hour')">
+              <span class="time-label">1 hr</span>
+              <span class="time-sub">+1 hour</span>
+            </div>
+            <div class="timing-option" onclick="selectTiming(this, 'in 24 hours')">
+              <span class="time-label">24 hrs</span>
+              <span class="time-sub">Tomorrow</span>
+            </div>
+            <div class="timing-option" onclick="selectTiming(this, 'in 3 days')">
+              <span class="time-label">3 days</span>
+              <span class="time-sub">Follow-up</span>
+            </div>
+          </div>
+        </div>
+        <button class="primary-btn green" onclick="scheduleEmail()">Schedule this email</button>
+        <p class="automation-note">In a live setup, this connects to your email platform via Zapier or GoHighLevel to send automatically. This demo shows the workflow your clients would use.</p>
+      </div>
+
+      <div class="scheduled-confirm" id="scheduled-confirm">
+        <div class="confirm-icon">✓</div>
+        <h3>Email scheduled</h3>
+        <p>Your follow-up is queued and ready to send.</p>
+        <div class="confirm-detail">
+          <p><strong>To:</strong> <span id="confirm-to"></span></p>
+          <p><strong>Recipient:</strong> <span id="confirm-name"></span></p>
+          <p><strong>Sending:</strong> <span id="confirm-timing"></span></p>
+          <p><strong>Subject:</strong> Great talking with you, <span id="confirm-subject-name"></span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="built-by">Built by Stephen Colapo · Forela Digital</p>
+
+</div>
+
+<script>
+let selectedTiming = 'immediately';
+
+function selectTiming(el, value) {
+  document.querySelectorAll('.timing-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedTiming = value;
+}
+
+function generateEmailPrompt() {
+  const prospectName = document.getElementById('prospect-name').value.trim();
+  const yourName = document.getElementById('your-name').value.trim();
+  const offer = document.getElementById('offer').value.trim();
+  const callSummary = document.getElementById('call-summary').value.trim();
+  const painPoint = document.getElementById('pain-point').value.trim();
+  const tone = document.getElementById('tone').value;
+  const errorMsg = document.getElementById('error-msg');
+
+  errorMsg.style.display = 'none';
+
+  if (!prospectName || !offer || !callSummary) {
+    errorMsg.textContent = 'Fill in the prospect name, your offer, and the call summary to continue.';
+    errorMsg.style.display = 'block';
+    return;
+  }
+
+  const prompt = `You are writing a follow-up email after a sales discovery call. Write in a ${tone} tone. Do not use generic filler phrases. Make it feel personal and human — like it was written just for this person, not from a template.
+
+Here is the context:
+
+PROSPECT NAME: ${prospectName}
+MY NAME: ${yourName || 'me'}
+MY OFFER: ${offer}
+WHAT WE DISCUSSED: ${callSummary}
+HER MAIN PAIN POINT OR GOAL: ${painPoint || 'Not specified'}
+
+Write a follow-up email that:
+- Opens by referencing something specific from the call (not generic)
+- Acknowledges her pain point or goal directly
+- Briefly reminds her how the offer addresses exactly that
+- Ends with a clear, low-pressure next step (e.g. a simple reply, a link to book, or a question)
+- Feels warm and genuine, not salesy
+- Is 150-200 words maximum
+
+Include a subject line at the top formatted as:
+Subject: [subject line here]
+
+Then the email body below.`;
+
+  document.getElementById('prompt-text').textContent = prompt;
+  document.getElementById('output-wrap').style.display = 'block';
+  document.getElementById('automation-wrap').style.display = 'block';
+
+  const copyBtn = document.getElementById('copy-btn');
+  copyBtn.textContent = 'Copy prompt';
+  copyBtn.classList.remove('copied');
+
+  document.getElementById('output-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyPrompt() {
+  const text = document.getElementById('prompt-text').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'Copy prompt';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+function scheduleEmail() {
+  const email = document.getElementById('send-to-email').value.trim();
+  const prospectName = document.getElementById('prospect-name').value.trim();
+
+  if (!email) {
+    alert('Enter an email address to schedule the send.');
+    return;
+  }
+
+  const timingLabels = {
+    'immediately': 'Sending now',
+    'in 1 hour': 'Sending in 1 hour',
+    'in 24 hours': 'Sending tomorrow',
+    'in 3 days': 'Sending in 3 days'
+  };
+
+  document.getElementById('confirm-to').textContent = email;
+  document.getElementById('confirm-name').textContent = prospectName || 'Your prospect';
+  document.getElementById('confirm-timing').textContent = timingLabels[selectedTiming] || selectedTiming;
+  document.getElementById('confirm-subject-name').textContent = prospectName || 'you';
+
+  document.getElementById('scheduled-confirm').style.display = 'block';
+  document.getElementById('scheduled-confirm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
